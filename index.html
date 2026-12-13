@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>눈샘 아키보 계산기</title>
+<title>눈샘 아키보 계산기 | 쁘띠플래닛 눈맞이 시즌 기념 선물</title>
+<meta name="description" content="쁘띠플래닛 눈맞이 시즌 눈샘 아키보 계산기. 가진 아키보와 하옥·메돌린·리벨라 단계를 넣으면 기념 선물 12단계까지 며칠 걸리는지 무료·트래블 패스·원더 트래블 패스별로 계산해 줘요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bbeubung.github.io/akibo-calc/">
+<meta property="og:title" content="눈샘 아키보 계산기 | 쁘띠플래닛">
+<meta property="og:description" content="기념 선물 12단계까지 며칠 걸릴까? 내 아키보로 바로 계산해 보세요.">
+<meta property="og:image" content="https://bbeubung.github.io/akibo-calc/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="쁘띠플래닛 눈맞이 시즌의 비공식 팬 눈샘 아키보 계산기입니다. 가진 아키보와 하옥·메돌린·리벨라 세 이웃의 단계를 넣으면 지금 시각을 기준으로 시즌이 끝나기 전에 기념 선물을 다 받을 수 있는지 무료, 트래블 패스, 원더 트래블 패스별로 계산합니다. 결과는 초록 추천, 노랑 빠듯함, 빨강 비추천으로 표시되고, 모자라면 유료 재화인 스타베리로 채우는 데 필요한 양과 대략의 금액도 알려 줍니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -155,7 +162,7 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--sub);font-size:14px;m
     <div class="yt">
       <div class="logo" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg></div>
       <div><h2>이 계산, 영상으로도 정리했어요</h2><p>쁘붕이 채널에서 아키보가 왜 이만큼 필요한지,<br>언제 패스를 사는 게 좋은지 차근차근 설명해요.</p></div>
-      <a id="ytLink" href="#">쁘붕이 채널 보러 가기</a>
+      <a id="ytLink" href="#">영상 보러 가기</a>
     </div>
     <section style="margin-top:16px">
       <h2>계산 기준</h2>
@@ -228,7 +235,8 @@ const NB = ["하옥","메돌린","리벨라"];
 const STORY = null;
 const storyLeft = () => STORY ? STORY.slice(S.story).reduce((a,b)=>a+b,0) : 0;
 const CHANNEL = "https://www.youtube.com/@ppeubung"; // 쁘붕이 채널
-["madeBy","ytLink","footLink"].forEach(id=>{ const a=$(id); a.href=CHANNEL; a.target="_blank"; a.rel="noopener"; });
+const VIDEO = "https://youtu.be/rfn5qfJkXA8"; // 아키보 계산 영상 (2026-12-14 공개)
+[["madeBy",CHANNEL],["ytLink",VIDEO],["footLink",CHANNEL]].forEach(([id,u])=>{ const a=$(id); a.href=u; a.target="_blank"; a.rel="noopener"; });
 const SB = (n) => { const k = Math.ceil(n/15); return `<span>부족한 ${n}개를 채우려면</span><b>「이상한 상자」 ${k}개</b><span>스타베리 ${(k*300).toLocaleString()}개</span><span>약 ${(k*5900).toLocaleString()}원</span>`; };
 const NAME = {free:"패스 없이", travel:"트래블 패스", wonder:"원더 트래블 패스"};
 const TAG = {G:"추천", Y:"빠듯함", R:"비추천"};
