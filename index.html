@@ -156,8 +156,8 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--sub);font-size:14px;m
       <select id="story"></select>
     </div>
 
-    <label for="sim" data-i="simL">기준 날짜 (비워 두면 지금 시각)</label>
-    <div style="display:flex;gap:8px"><input id="sim" type="date" min="2026-12-11" max="2027-02-21"><div class="seg" style="grid-template-columns:1fr;flex:none"><button type="button" id="simReset" style="padding:0 14px" data-i="simReset">지금으로</button></div></div>
+    <label for="sim" data-i="simL">기준 날짜</label>
+    <select id="sim"></select>
 
     <label data-i="goalL">목표</label>
     <div class="seg two" id="goal">
@@ -247,7 +247,7 @@ ko:{
   doneO:["0개","1개","2개","3개","4개 (오늘 몫 다 받음)"],
   passL:"내 시즌 패스", passB:["없음","트래블","원더"], todayPass:"오늘 패스 보상(1개)은 이미 받았어요",
   storyL:"시즌 스토리 진행 (끝낸 장)", storyO:["아직 안 함","1장까지","2장까지","3장까지","4장까지","5장까지","6장까지 (다 깸)"],
-  simL:"기준 날짜 (비워 두면 지금 시각)", simReset:"지금으로", goalL:"목표", goalB:["세 이웃 모두","한 이웃만 먼저"],
+  simL:"기준 날짜", simReset:"지금", goalL:"목표", goalB:["세 이웃 모두","한 이웃만 먼저"],
   sample:"처음 값은 예시예요. 내 게임 화면을 보고 바꿔 주세요. 넣은 값은 이 브라우저에 기억돼요.",
   plansH:"계획별 결과", legG:"추천: 여유 6일 이상", legY:"빠듯함: 여유 0~5일", legR:"비추천: 시즌 안에 못 모음",
   slackNote:"여유 5일 = 일일 발자취를 5일 동안 쉬어도 시즌 안에 다 받을 수 있다는 뜻이에요.",
@@ -288,7 +288,7 @@ ja:{
   doneO:["0個","1個","2個","3個","4個（今日の分は受取済み）"],
   passL:"わたしのシーズンパス", passB:["なし","トラベル","ワンダー"], todayPass:"今日のパス報酬（1個）はもう受け取った",
   storyL:"シーズンストーリーの進行（クリアした章）", storyO:["まだ","1章まで","2章まで","3章まで","4章まで","5章まで","6章まで（全部クリア）"],
-  simL:"基準日（空欄なら現在時刻）", simReset:"現在に戻す", goalL:"目標", goalB:["3人とも","1人だけ先に"],
+  simL:"基準日", simReset:"現在", goalL:"目標", goalB:["3人とも","1人だけ先に"],
   sample:"最初の数値は例です。ゲーム画面を見て変更してください。入力した値はこのブラウザに保存されます。",
   plansH:"プラン別の結果", legG:"おすすめ：余裕6日以上", legY:"ギリギリ：余裕0〜5日", legR:"非推奨：シーズン中に集まらない",
   slackNote:"余裕5日＝デイリートレイルを5日休んでも、シーズン中に全部もらえるという意味です。",
@@ -329,7 +329,7 @@ en:{
   doneO:["0","1","2","3","4 (all done today)"],
   passL:"Your season pass", passB:["None","Travel","Wonder"], todayPass:"I already claimed today's pass reward (1)",
   storyL:"Season Story progress (chapters cleared)", storyO:["Not started","Up to Ch. 1","Up to Ch. 2","Up to Ch. 3","Up to Ch. 4","Up to Ch. 5","Up to Ch. 6 (all done)"],
-  simL:"Date to check (leave empty for now)", simReset:"Now", goalL:"Goal", goalB:["All 3 Neighbors","One Neighbor first"],
+  simL:"Date to check", simReset:"Now", goalL:"Goal", goalB:["All 3 Neighbors","One Neighbor first"],
   sample:"The starting values are just examples. Change them to match your game. Your inputs are saved in this browser.",
   plansH:"Results by plan", legG:"Good: 6+ spare days", legY:"Tight: 0–5 spare days", legR:"Not enough: can't finish this season",
   slackNote:"5 spare days = you can skip Daily Footprints for 5 days and still get everything before the season ends.",
@@ -370,7 +370,7 @@ th:{
   doneO:["0","1","2","3","4 (ครบของวันนี้แล้ว)"],
   passL:"บัตรฤดูกาลของฉัน", passB:["ไม่มี","ท่องเที่ยว","มหัศจรรย์"], todayPass:"รับรางวัลบัตรของวันนี้ (1 ชิ้น) แล้ว",
   storyL:"ความคืบหน้าเรื่องราวฤดูกาล (บทที่จบแล้ว)", storyO:["ยังไม่เริ่ม","ถึงบทที่ 1","ถึงบทที่ 2","ถึงบทที่ 3","ถึงบทที่ 4","ถึงบทที่ 5","ถึงบทที่ 6 (จบหมดแล้ว)"],
-  simL:"วันที่ใช้คำนวณ (เว้นว่าง = ตอนนี้)", simReset:"ตอนนี้", goalL:"เป้าหมาย", goalB:["ครบทั้ง 3 คน","1 คนก่อน"],
+  simL:"วันที่ใช้คำนวณ", simReset:"ตอนนี้", goalL:"เป้าหมาย", goalB:["ครบทั้ง 3 คน","1 คนก่อน"],
   sample:"ค่าเริ่มต้นเป็นแค่ตัวอย่าง เปลี่ยนให้ตรงกับในเกมของคุณได้เลย ค่าที่ใส่จะถูกจำไว้ในเบราว์เซอร์นี้",
   plansH:"ผลลัพธ์ตามแผน", legG:"แนะนำ: เหลือเผื่อ 6 วันขึ้นไป", legY:"เฉียดฉิว: เหลือเผื่อ 0–5 วัน", legR:"ไม่พอ: เก็บไม่ทันในฤดูกาลนี้",
   slackNote:"เหลือเผื่อ 5 วัน = พักไม่ทำรอยเท้าประจำวันได้ 5 วัน ก็ยังรับครบทันก่อนฤดูกาลจบ",
@@ -433,6 +433,14 @@ function applyLang() {
   document.querySelectorAll("#pass button").forEach((b,i) => b.textContent = L.passB[i]);
   document.querySelectorAll("#goal button").forEach((b,i) => b.textContent = L.goalB[i]);
   for (let i=0;i<3;i++) { $("nm"+i).textContent = L.NB[i]; $("lv"+i).setAttribute("aria-label", L.NB[i]); $("lv"+i).innerHTML = Array.from({length:13},(_,l)=>`<option value="${l}">${L.lv(l)}</option>`).join(""); }
+  // 기준 날짜: 브라우저 기본 날짜 칸은 브라우저 설정 언어로만 보여서, 고른 언어로 날짜를 적은 목록으로 만듦
+  { const keep = $("sim").value, o = [`<option value="">${L.simReset}</option>`];
+    const f = new Intl.DateTimeFormat(LOC[lang], {month:"short", day:"numeric", weekday:"short"});
+    const t0 = new Date(); t0.setHours(12,0,0,0);                      // 지난 날짜는 빼고 오늘부터
+    for (let d = new Date(Math.max(t0, new Date(2026,11,11,12))); d <= new Date(2027,1,21,12); d.setDate(d.getDate()+1)) {
+      const v = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      o.push(`<option value="${v}">${f.format(d)}</option>`); }
+    $("sim").innerHTML = o.join(""); $("sim").value = keep; }
   $("done").innerHTML = opts(L.doneO);
   $("story").innerHTML = opts(L.storyO);
   $("doneL").innerHTML = L.doneL(fmtTime(RESET_AT()));
@@ -465,7 +473,8 @@ function plan(kind, now) {
   if (short <= 0) finish = now;
   else if (short <= today) finish = now;
   else { const k = Math.ceil((short - today)/rate); if (k <= futureDays) finish = dayStart + k*DAY; }
-  const slack = Math.floor((total - need)/rate);
+  // 여유 = 쉬어도 되는 날 수. 남은 날(오늘 포함)보다 클 수 없음 — 이미 다 있으면 남은 날 전부
+  const slack = Math.min(futureDays + 1, short <= 0 ? Infinity : Math.floor((total - need)/rate));
   const cls = total < need ? "R" : slack > 5 ? "G" : "Y";
   // 못 모으면 어디까지 되는지
   let reach = null;
@@ -497,7 +506,7 @@ function render() {
     const title = L.NAME[p.kind] + (p.owned ? L.owned : S.pass==="none"||p.kind!==S.pass ? (p.kind==="free"?"":L.buyNow) : "");
     const lvText = L.lvText(S.goal==="all", p.cap);
     let main, sub;
-    if (p.need===0) { main=L.doneM; sub=`<span>${L.doneS(lvText)}</span>`; }
+    if (p.need===0 || p.have >= p.need) { main=L.doneM; sub=`<span>${L.doneS(lvText)}</span>`; }
     else if (p.cls==="R") { main=L.shortM(p.need-p.total); sub=`<span>${L.needL(p.need)}</span><span>${L.totalL(p.total)}</span><span>${L.reachL(p.reach.map((l,i)=>(S.goal==="all"?L.NB[i]+" ":"")+L.lv(l)).join(", "))}</span>`; }
     else { main=L.slackM(p.slack); sub=`<span>${L.needL(p.need)}</span><span>${L.totalL(p.total)}</span><span>${p.finish<=now?L.finNow:L.finAt(fmtDate(p.finish))}</span>`; }
     const sb = p.cls==="R" ? `<div class="sb lines">${L.SB(p.need-p.total, Math.ceil((p.need-p.total)/15))}</div>` : "";
@@ -544,7 +553,6 @@ document.querySelectorAll("#pass button").forEach(b=>b.addEventListener("click",
 document.querySelectorAll("#goal button").forEach(b=>b.addEventListener("click", ()=>{ S.goal=b.dataset.v; upd(); }));
 document.querySelectorAll("#srv button").forEach(b=>b.addEventListener("click", ()=>{ S.server=b.dataset.v; S.day=gameDay(); applyLang(); upd(); })); // 서버 바꿔도 오늘 한 과제는 그대로
 $("sim").addEventListener("change", e=>{ const v=e.target.value; if(!v){ SIM=null; } else { const [y,m,d]=v.split("-").map(Number); SIM=new Date(y,m-1,d,12,0).getTime(); } render(); });
-$("simReset").addEventListener("click", ()=>{ SIM=null; $("sim").value=""; render(); });
 applyLang(); sync(); render();
 const tick = setInterval(render, 30000);
 }
