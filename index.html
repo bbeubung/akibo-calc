@@ -122,6 +122,13 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--sub);font-size:14px;m
 <main>
   <section aria-labelledby="inp">
     <h2 id="inp" data-i="inpH">내 상황</h2>
+    <label data-i="srvL">내 서버</label>
+    <div class="seg" id="srv" style="grid-template-columns:1fr 1fr">
+      <button type="button" data-v="asia" aria-pressed="true">아시아</button>
+      <button type="button" data-v="us" aria-pressed="false">미국</button>
+      <button type="button" data-v="eu" aria-pressed="false">유럽</button>
+      <button type="button" data-v="tw" aria-pressed="false">대만·홍콩·마카오</button>
+    </div>
     <label for="have" data-i="haveL">지금 가진 눈샘 아키보</label>
     <input id="have" type="number" min="0" max="999" inputmode="numeric" value="29">
     <label class="chk"><input id="nomail" type="checkbox"> <span data-i="nomail">시즌 우편 20개를 아직 안 받았어요</span></label>
@@ -203,16 +210,27 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--sub);font-size:14px;m
 const COST = [6,6,6,10,10,10,10,10,10,11,12,13];           // 1~12단계
 const CUM = COST.reduce((a,c)=>(a.push((a.at(-1)||0)+c),a),[]); // 누적
 const cum = l => l<=0 ? 0 : CUM[l-1];
-const H = 3600e3, DAY = 24*H, KST = 9*H;
-const END = Date.UTC(2027,1,21,21,59);       // 2027-02-22 06:59 KST (12/15 고침: 전엔 07:59로 1시간 늦었음)
-const LAST_RESET = Date.UTC(2027,1,20,22,0); // 2027-02-21 07:00 KST
-const RESET_AT = Date.UTC(2026,11,10,22,0);  // 날마다 초기화 시각(07:00 KST = 서버 06:00 UTC+8) 보기용
+const H = 3600e3, DAY = 24*H;
+const END = Date.UTC(2027,1,21,21,59);       // 시즌 끝: 2027-02-22 05:59 (UTC+8) = 한국 06:59. 모든 서버 같은 순간으로 봄 (gamewith가 UTC+8 한 시각만 적음)
+/* 서버별 날마다 초기화 = 각 서버 시간 06:00 (2026-12-15 확인: gamewith "6:00 Server Time", criticalhits·gamingdeputy 서버표)
+   값 = 초기화가 일어나는 UTC 시각(시간). 아시아·대만 06:00 CST(UTC+8)=전날 22시 UTC, 미국 06:00 EST=11시 UTC, 유럽 06:00 GMT(07:00 CET)=6시 UTC */
+const SERVER_R = {asia:22, tw:22, us:11, eu:6};
+const guessServer = () => { let z = ""; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+  if (/^Asia\/(Taipei|Hong_Kong|Macau)$/.test(z)) return "tw";
+  if (/^America\//.test(z)) return "us";
+  if (/^(Europe|Africa|Atlantic)\//.test(z)) return "eu";
+  return "asia"; };
 const $ = id => document.getElementById(id);
-const S = {have:29, nomail:false, lv:[6,4,3], done:2, pass:"none", todayPass:false, goal:"all", story:0};
+const S = {have:29, nomail:false, lv:[6,4,3], done:2, pass:"none", todayPass:false, goal:"all", story:0, server:guessServer()};
 try { Object.assign(S, JSON.parse(localStorage.getItem("akibo-calc")||"{}")); } catch {}
-let SIM = null; // 날짜 바꿔 보기: 그 날 낮 12시(한국 시간)로 계산
+if (!SERVER_R.hasOwnProperty(S.server)) S.server = guessServer();
+const RR = () => SERVER_R[S.server]*H;                                   // 내 서버 초기화 위치(UTC 0시부터)
+const resetBefore = t => Math.floor((t - RR())/DAY)*DAY + RR();          // t 직전(또는 같은) 초기화 순간
+const LAST_RESET = () => resetBefore(END - 1);                           // 시즌 안 마지막 초기화
+const RESET_AT = () => Date.UTC(2026,11,11) + RR();                      // 초기화 시각 보기용 (보는 사람 시간대로 바꿔 보여 줌)
+let SIM = null; // 날짜 바꿔 보기: 보는 사람 기기 날짜의 낮 12시로 계산
 const save = () => { try { localStorage.setItem("akibo-calc", JSON.stringify(S)); } catch {} };
-const gameDay = () => Math.floor((Date.now() + KST - 7*H) / DAY); // 오전 7시(한국 시간)에 바뀌는 게임 날짜
+const gameDay = () => Math.floor((Date.now() - RR()) / DAY); // 내 서버 06:00에 바뀌는 게임 날짜
 function newDay() { const g = gameDay(); if (S.day !== g) { if (S.day !== undefined) { S.done = 0; S.todayPass = false; } S.day = g; save(); return true; } return false; }
 
 /* ───── 언어 (한국어·일본어·영어·태국어) ─────
@@ -224,7 +242,7 @@ const I = {
 ko:{
   doc:"눈샘 아키보 계산기 | 쁘띠플래닛 눈맞이 시즌 기념 선물", kst:"한국 시간",
   title:"눈샘 아키보 계산기", lead:"지금 시각 기준으로,<br>시즌이 끝나기 전에 기념 선물을 다 받을 수 있는지 알려 드려요.", madeBy:"쁘붕이가 만든 계산기", me:"쁘붕이",
-  inpH:"내 상황", haveL:"지금 가진 눈샘 아키보", nomail:"시즌 우편 20개를 아직 안 받았어요", lvL:"이웃 세 명의 지금 기념 선물 단계 (0~12)",
+  inpH:"내 상황", srvL:"내 서버", srvB:["아시아","미국","유럽","대만·홍콩·마카오"], haveL:"지금 가진 눈샘 아키보", nomail:"시즌 우편 20개를 아직 안 받았어요", lvL:"이웃 세 명의 지금 기념 선물 단계 (0~12)",
   doneL:t=>`오늘 끝낸 일일 발자취 과제 <span style="font-size:13px">(매일 ${t}에 0으로 돌아가요)</span>`,
   doneO:["0개","1개","2개","3개","4개 (오늘 몫 다 받음)"],
   passL:"내 시즌 패스", passB:["없음","트래블","원더"], todayPass:"오늘 패스 보상(1개)은 이미 받았어요",
@@ -232,7 +250,7 @@ ko:{
   simL:"기준 날짜 (비워 두면 지금 시각)", simReset:"지금으로", goalL:"목표", goalB:["세 이웃 모두","한 이웃만 먼저"],
   sample:"처음 값은 예시예요. 내 게임 화면을 보고 바꿔 주세요. 넣은 값은 이 브라우저에 기억돼요.",
   plansH:"계획별 결과", legG:"추천: 여유 6일 이상", legY:"빠듯함: 여유 0~5일", legR:"비추천: 시즌 안에 못 모음",
-  slackNote:"여유 = 일일 발자취를 하루도 안 하고 쉬어도 되는 날 수예요.",
+  slackNote:"여유 5일 = 일일 발자취를 5일 동안 쉬어도 시즌 안에 다 받을 수 있다는 뜻이에요.",
   nbH:"이웃별 단계", passCell:"분홍 점선 칸(12단계)은 패스 칸이라 패스가 있어야 받을 수 있어요.", costSum:"단계마다 필요한 아키보 보기",
   ytH:"이 계산, 영상으로도 정리했어요", ytP:"쁘붕이 채널에서 아키보가 왜 이만큼 필요한지,<br>언제 패스를 사는 게 좋은지 차근차근 설명해요.", ytA:"영상 보러 가기",
   basisH:"계산 기준",
@@ -265,7 +283,7 @@ ko:{
 ja:{
   doc:"アーキボ計算ツール｜プチプラネット 雪見シーズン 記念ギフト", kst:"韓国時間",
   title:"アーキボ計算ツール", lead:"今の時刻をもとに、<br>シーズン終了までにご近所さん記念ギフトを全部受け取れるか計算します。", madeBy:"ぷぶん作の計算ツール", me:"ぷぶん",
-  inpH:"わたしの状況", haveL:"今持っているスノースプリングのアーキボ", nomail:"シーズン郵便の20個をまだ受け取っていない", lvL:"ご近所さん3人の今の記念ギフトレベル（0〜12）",
+  srvL:"サーバー", srvB:["アジア","アメリカ","ヨーロッパ","TW・HK・MO"], inpH:"わたしの状況", haveL:"今持っているスノースプリングのアーキボ", nomail:"シーズン郵便の20個をまだ受け取っていない", lvL:"ご近所さん3人の今の記念ギフトレベル（0〜12）",
   doneL:t=>`今日終えたデイリートレイルの課題 <span style="font-size:13px">（毎日${t}にリセット）</span>`,
   doneO:["0個","1個","2個","3個","4個（今日の分は受取済み）"],
   passL:"わたしのシーズンパス", passB:["なし","トラベル","ワンダー"], todayPass:"今日のパス報酬（1個）はもう受け取った",
@@ -273,7 +291,7 @@ ja:{
   simL:"基準日（空欄なら現在時刻）", simReset:"現在に戻す", goalL:"目標", goalB:["3人とも","1人だけ先に"],
   sample:"最初の数値は例です。ゲーム画面を見て変更してください。入力した値はこのブラウザに保存されます。",
   plansH:"プラン別の結果", legG:"おすすめ：余裕6日以上", legY:"ギリギリ：余裕0〜5日", legR:"非推奨：シーズン中に集まらない",
-  slackNote:"余裕＝デイリートレイルを1日もやらずに休んでも大丈夫な日数です。",
+  slackNote:"余裕5日＝デイリートレイルを5日休んでも、シーズン中に全部もらえるという意味です。",
   nbH:"ご近所さん別レベル", passCell:"ピンクの点線のマス（レベル12）はパス枠なので、パスがないと受け取れません。", costSum:"レベルごとに必要なアーキボを見る",
   ytH:"この計算、動画でも解説しています", ytP:"ぷぶんチャンネルで、アーキボがなぜこれだけ必要なのか、<br>パスはいつ買うのがいいかを順番に説明しています。", ytA:"動画を見る",
   basisH:"計算の前提",
@@ -306,7 +324,7 @@ ja:{
 en:{
   doc:"Archiboo Calculator | Petit Planet Season of Snowfall Keepsakes", kst:"KST",
   title:"Archiboo Calculator", lead:"Based on the current time,<br>see whether you can claim every Neighbor Keepsake before the season ends.", madeBy:"Made by Ppeubung", me:"Ppeubung",
-  inpH:"Your status", haveL:"Snowspring Archiboo you have now", nomail:"I haven't claimed the 20 from the season mail yet", lvL:"Each Neighbor's current Keepsake level (0–12)",
+  srvL:"Your server", srvB:["Asia","America","Europe","TW, HK, MO"], inpH:"Your status", haveL:"Snowspring Archiboo you have now", nomail:"I haven't claimed the 20 from the season mail yet", lvL:"Each Neighbor's current Keepsake level (0–12)",
   doneL:t=>`Daily Footprints tasks done today <span style="font-size:13px">(resets daily at ${t})</span>`,
   doneO:["0","1","2","3","4 (all done today)"],
   passL:"Your season pass", passB:["None","Travel","Wonder"], todayPass:"I already claimed today's pass reward (1)",
@@ -314,7 +332,7 @@ en:{
   simL:"Date to check (leave empty for now)", simReset:"Now", goalL:"Goal", goalB:["All 3 Neighbors","One Neighbor first"],
   sample:"The starting values are just examples. Change them to match your game. Your inputs are saved in this browser.",
   plansH:"Results by plan", legG:"Good: 6+ spare days", legY:"Tight: 0–5 spare days", legR:"Not enough: can't finish this season",
-  slackNote:"Spare days = days you can skip Daily Footprints completely.",
+  slackNote:"5 spare days = you can skip Daily Footprints for 5 days and still get everything before the season ends.",
   nbH:"Level by Neighbor", passCell:"The pink dashed cell (Lv. 12) is a pass slot. You need a pass to claim it.", costSum:"Archiboo needed per level",
   ytH:"There's a video about this too", ytP:"On the Ppeubung channel, I explain why you need this many Archiboo<br>and when it's best to buy a pass.", ytA:"Watch the video",
   basisH:"How it's calculated",
@@ -347,7 +365,7 @@ en:{
 th:{
   doc:"เครื่องคำนวณอาชิบู | Petit Planet ฤดูหิมะโปรย ของขวัญที่ระลึก", kst:"เวลาเกาหลี",
   title:"เครื่องคำนวณอาชิบู", lead:"คำนวณจากเวลาปัจจุบัน<br>ว่าจะรับของขวัญที่ระลึกของเพื่อนบ้านครบก่อนจบฤดูกาลไหม", madeBy:"สร้างโดย ปึบุง", me:"ปึบุง",
-  inpH:"สถานะของฉัน", haveL:"อาชิบูน้ำพุหิมะที่มีตอนนี้", nomail:"ยังไม่ได้รับ 20 ชิ้นจากจดหมายฤดูกาล", lvL:"เลเวลของขวัญที่ระลึกตอนนี้ของเพื่อนบ้าน 3 คน (0–12)",
+  srvL:"เซิร์ฟเวอร์ของฉัน", srvB:["เอเชีย","อเมริกา","ยุโรป","TW, HK, MO"], inpH:"สถานะของฉัน", haveL:"อาชิบูน้ำพุหิมะที่มีตอนนี้", nomail:"ยังไม่ได้รับ 20 ชิ้นจากจดหมายฤดูกาล", lvL:"เลเวลของขวัญที่ระลึกตอนนี้ของเพื่อนบ้าน 3 คน (0–12)",
   doneL:t=>`ภารกิจรอยเท้าประจำวันที่ทำแล้ววันนี้ <span style="font-size:13px">(รีเซ็ตทุกวันเวลา ${t})</span>`,
   doneO:["0","1","2","3","4 (ครบของวันนี้แล้ว)"],
   passL:"บัตรฤดูกาลของฉัน", passB:["ไม่มี","ท่องเที่ยว","มหัศจรรย์"], todayPass:"รับรางวัลบัตรของวันนี้ (1 ชิ้น) แล้ว",
@@ -355,7 +373,7 @@ th:{
   simL:"วันที่ใช้คำนวณ (เว้นว่าง = ตอนนี้)", simReset:"ตอนนี้", goalL:"เป้าหมาย", goalB:["ครบทั้ง 3 คน","1 คนก่อน"],
   sample:"ค่าเริ่มต้นเป็นแค่ตัวอย่าง เปลี่ยนให้ตรงกับในเกมของคุณได้เลย ค่าที่ใส่จะถูกจำไว้ในเบราว์เซอร์นี้",
   plansH:"ผลลัพธ์ตามแผน", legG:"แนะนำ: เหลือเผื่อ 6 วันขึ้นไป", legY:"เฉียดฉิว: เหลือเผื่อ 0–5 วัน", legR:"ไม่พอ: เก็บไม่ทันในฤดูกาลนี้",
-  slackNote:"วันเหลือเผื่อ = จำนวนวันที่พักไม่ทำรอยเท้าประจำวันเลยได้",
+  slackNote:"เหลือเผื่อ 5 วัน = พักไม่ทำรอยเท้าประจำวันได้ 5 วัน ก็ยังรับครบทันก่อนฤดูกาลจบ",
   nbH:"เลเวลของเพื่อนบ้านแต่ละคน", passCell:"ช่องเส้นประสีชมพู (เลเวล 12) เป็นช่องของบัตรฤดูกาล ต้องมีบัตรถึงจะรับได้", costSum:"ดูอาชิบูที่ต้องใช้ในแต่ละเลเวล",
   ytH:"มีคลิปอธิบายเรื่องนี้ด้วย", ytP:"ในช่อง ปึบุง อธิบายว่าทำไมต้องใช้อาชิบูเยอะขนาดนี้<br>และควรซื้อบัตรฤดูกาลตอนไหนดี", ytA:"ดูคลิป",
   basisH:"เกณฑ์การคำนวณ",
@@ -417,8 +435,9 @@ function applyLang() {
   for (let i=0;i<3;i++) { $("nm"+i).textContent = L.NB[i]; $("lv"+i).setAttribute("aria-label", L.NB[i]); $("lv"+i).innerHTML = Array.from({length:13},(_,l)=>`<option value="${l}">${L.lv(l)}</option>`).join(""); }
   $("done").innerHTML = opts(L.doneO);
   $("story").innerHTML = opts(L.storyO);
-  $("doneL").innerHTML = L.doneL(fmtTime(RESET_AT));
-  $("b4").innerHTML = L.b4(fmtTime(RESET_AT), fmtEnd(END));
+  $("doneL").innerHTML = L.doneL(fmtTime(RESET_AT()));
+  $("b4").innerHTML = L.b4(fmtTime(RESET_AT()), fmtEnd(END));
+  document.querySelectorAll("#srv button").forEach((b,i) => b.textContent = L.srvB[i]);
   $("cost").innerHTML = `<tr>${L.costH.map(h=>`<th>${h}</th>`).join("")}</tr>` + COST.map((c,i)=>`<tr><td>${L.lv(i+1)}${i===11?L.passSlot:""}</td><td>${L.n(c)}</td><td>${L.n(CUM[i])}</td></tr>`).join("");
 }
 document.querySelectorAll("#langs button").forEach(b => b.addEventListener("click", () => {
@@ -435,8 +454,8 @@ function plan(kind, now) {
   const lv = S.lv.map(l=>Math.min(l,cap));
   const targets = S.goal==="all" ? lv : [Math.max(...lv)];
   const need = targets.reduce((a,l)=>a + cum(cap) - cum(l), 0);
-  const dayStart = Math.floor((now + KST - 7*H)/DAY)*DAY - KST + 7*H; // 오늘 07:00 KST
-  const futureDays = Math.max(0, Math.floor((LAST_RESET - dayStart)/DAY));  // 내일부터 남은 초기화 횟수
+  const dayStart = resetBefore(now); // 오늘 초기화 순간 (내 서버 06:00)
+  const futureDays = Math.max(0, Math.floor((LAST_RESET() - dayStart)/DAY));  // 내일부터 남은 초기화 횟수
   const rate = hasPass ? 5 : 4;
   let start = S.have + (S.nomail?20:0) + (kind==="wonder" && !owned ? 30 : 0) + storyLeft(); // 남은 스토리 보상은 시즌 안에 다 받는다고 봄
   const today = (4 - S.done) + (hasPass && !(owned && S.todayPass) ? 1 : 0);
@@ -509,6 +528,7 @@ function sync() {
   S.lv.forEach((l,i)=>$("lv"+i).value = l);
   document.querySelectorAll("#pass button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.pass));
   document.querySelectorAll("#goal button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.goal));
+  document.querySelectorAll("#srv button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.server));
   $("todayPassWrap").hidden = S.pass==="none";
   $("storyWrap").hidden = !STORY; $("story").value = S.story;
   $("storyNote").textContent = STORY ? L.storyHas(STORY.map((n,i)=>L.ch(i+1,n)).join(", ")) : L.storyNone;
@@ -522,7 +542,8 @@ $("story").addEventListener("change", e=>{ S.story = +e.target.value; upd(); });
 for (let i=0;i<3;i++) $("lv"+i).addEventListener("change", e=>{ S.lv[i] = +e.target.value; upd(); });
 document.querySelectorAll("#pass button").forEach(b=>b.addEventListener("click", ()=>{ S.pass=b.dataset.v; upd(); }));
 document.querySelectorAll("#goal button").forEach(b=>b.addEventListener("click", ()=>{ S.goal=b.dataset.v; upd(); }));
-$("sim").addEventListener("change", e=>{ const v=e.target.value; if(!v){ SIM=null; } else { const [y,m,d]=v.split("-").map(Number); SIM=Date.UTC(y,m-1,d,3,0); } render(); });
+document.querySelectorAll("#srv button").forEach(b=>b.addEventListener("click", ()=>{ S.server=b.dataset.v; S.day=gameDay(); applyLang(); upd(); })); // 서버 바꿔도 오늘 한 과제는 그대로
+$("sim").addEventListener("change", e=>{ const v=e.target.value; if(!v){ SIM=null; } else { const [y,m,d]=v.split("-").map(Number); SIM=new Date(y,m-1,d,12,0).getTime(); } render(); });
 $("simReset").addEventListener("click", ()=>{ SIM=null; $("sim").value=""; render(); });
 applyLang(); sync(); render();
 const tick = setInterval(render, 30000);
