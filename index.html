@@ -132,7 +132,6 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--sub);font-size:14px;m
     <label for="have" data-i="haveL">지금 가진 눈샘 아키보</label>
     <input id="have" type="number" min="0" max="999" inputmode="numeric" value="29">
     <label class="chk"><input id="nomail" type="checkbox"> <span data-i="nomail">시즌 우편 20개를 아직 안 받았어요</span></label>
-    <div id="storyWrap"></div>
 
     <label data-i="lvL">이웃 세 명의 지금 기념 선물 단계 (0~12)</label>
     <div class="row3">
@@ -150,7 +149,9 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--sub);font-size:14px;m
       <button type="button" data-v="travel" aria-pressed="false">트래블</button>
       <button type="button" data-v="wonder" aria-pressed="false">원더</button>
     </div>
-    <label class="chk" id="todayPassWrap" hidden><input id="todayPass" type="checkbox"> <span data-i="todayPass">오늘 패스 보상(1개)은 이미 받았어요</span></label>
+
+    <label for="story" data-i="storyL">시즌 스토리 보상, 어디까지 받았나요?</label>
+    <select id="story"></select>
 
     <label for="sim" data-i="simL">기준 날짜</label>
     <select id="sim"></select>
@@ -217,10 +218,10 @@ const guessServer = () => { let z = ""; try { z = Intl.DateTimeFormat().resolved
   if (/^(Europe|Africa|Atlantic)\//.test(z)) return "eu";
   return "asia"; };
 const $ = id => document.getElementById(id);
-const S = {have:29, nomail:false, lv:[6,4,3], done:2, pass:"none", todayPass:false, goal:"all", storyTodo:[], server:guessServer()};
+const S = {have:29, nomail:false, lv:[6,4,3], done:2, pass:"none", goal:"all", story:0, server:guessServer()};
 try { Object.assign(S, JSON.parse(localStorage.getItem("akibo-calc")||"{}")); } catch {}
 if (!SERVER_R.hasOwnProperty(S.server)) S.server = guessServer();
-if (!Array.isArray(S.storyTodo)) S.storyTodo = [];
+S.story = Math.min(6, Math.max(0, parseInt(S.story)||0));
 const RR = () => SERVER_R[S.server]*H;                                   // 내 서버 초기화 위치(UTC 0시부터)
 const resetBefore = t => Math.floor((t - RR())/DAY)*DAY + RR();          // t 직전(또는 같은) 초기화 순간
 const LAST_RESET = () => resetBefore(END - 1);                           // 시즌 안 마지막 초기화
@@ -228,7 +229,7 @@ const RESET_AT = () => Date.UTC(2026,11,11) + RR();                      // 초�
 let SIM = null; // 날짜 바꿔 보기: 보는 사람 기기 날짜의 낮 12시로 계산
 const save = () => { try { localStorage.setItem("akibo-calc", JSON.stringify(S)); } catch {} };
 const gameDay = () => Math.floor((Date.now() - RR()) / DAY); // 내 서버 06:00에 바뀌는 게임 날짜
-function newDay() { const g = gameDay(); if (S.day !== g) { if (S.day !== undefined) { S.done = 0; S.todayPass = false; } S.day = g; save(); return true; } return false; }
+function newDay() { const g = gameDay(); if (S.day !== g) { if (S.day !== undefined) { S.done = 0; } S.day = g; save(); return true; } return false; }
 
 /* ───── 언어 (한국어·일본어·영어·태국어) ─────
    고르는 순서: 주소 ?lang= → 이 브라우저에서 전에 고른 언어 → 브라우저 언어 → 그 밖엔 영어
@@ -242,8 +243,8 @@ ko:{
   inpH:"내 상황", srvL:"내 서버", srvB:["아시아","미국","유럽","대만·홍콩·마카오"], haveL:"지금 가진 눈샘 아키보", nomail:"시즌 우편 20개를 아직 안 받았어요", lvL:"이웃 세 명의 지금 기념 선물 단계 (0~12)",
   doneL:t=>`오늘 끝낸 일일 발자취 과제 <span style="font-size:13px">(매일 ${t}에 0으로 돌아가요)</span>`,
   doneO:["0개","1개","2개","3개","4개 (오늘 몫 다 받음)"],
-  passL:"내 시즌 패스", passB:["없음","트래블","원더"], todayPass:"오늘 패스 보상(1개)은 이미 받았어요",
-  storyL:(i,n)=>`시즌 스토리 ${i}장 보상 ${n}개를 아직 안 받았어요`,
+  passL:"내 시즌 패스", passB:["없음","트래블","원더"],
+  storyL:"시즌 스토리 보상, 어디까지 받았나요?", story0:"아직 안 받았어요", storyO:i=>`${i}장까지 받았어요`, storyQ:" (보상 확인 전)",
   simL:"기준 날짜", simReset:"지금", goalL:"목표", goalB:["세 이웃 모두","한 이웃만 먼저"],
   sample:"처음 값은 예시예요. 내 게임 화면을 보고 바꿔 주세요. 넣은 값은 이 브라우저에 기억돼요.",
   plansH:"계획별 결과", legG:"추천: 여유 6일 이상", legY:"빠듯함: 여유 0~5일", legR:"비추천: 시즌 안에 못 모음",
@@ -254,7 +255,7 @@ ko:{
   b1:"일일 발자취: 과제 1개에 1개, <b>하루 4개</b>", b2:"시즌 우편: <b>20개</b> (한 번)",
   b3:"트래블 패스: <b>하루 +1개</b> · 원더 트래블 패스: 하루 +1개에 <b>구매 즉시 30개</b>",
   b4:(r,e)=>`매일 <b>${r}</b> 초기화, 시즌 끝은 <b>${e}</b>`,
-  storyHas:l=>`시즌 스토리 보상: ${l} (장마다 한 번, 끝낸 뒤 직접 눌러 받기). 아직 확인하지 못한 장은 넣지 않았어요`, ch:(i,n)=>`${i}장 ${n}개`,
+  storyHas:l=>`시즌 스토리(전체 6장) 보상: ${l}. 아직 안 받은 장의 보상은 시즌 안에 받는다고 보고 더해요. 개수를 확인하지 못한 장은 넣지 않았어요`, ch:(i,n)=>`${i}장 ${n}개`,
   b6:"「이상한 상자」(큐리오 상점 인기 상품, 스타베리 300개) = 아키보 15개. 하루 한도 없이 시즌 끝까지 팔아요.<br>스타베리는 유료 재화라 계산에 넣지 않고, 모자랄 때 필요한 양만 보여 드려요. 금액은 300개 = 5,900원 상품 기준이고, 첫 구매 2배나 보너스를 받으면 더 적게 들어요.",
   b7:"7~12단계 개수는 공식 발표가 아니라, 숫자가 서로 같은 자료 2곳(gameta · gamesdb.gg) 기준이에요",
   foot:"쁘띠플래닛 비공식 팬 계산기 · 만든 곳",
@@ -282,8 +283,8 @@ ja:{
   srvL:"サーバー", srvB:["アジア","アメリカ","ヨーロッパ","TW・HK・MO"], inpH:"わたしの状況", haveL:"今持っているスノースプリングのアーキボ", nomail:"シーズン郵便の20個をまだ受け取っていない", lvL:"ご近所さん3人の今の記念ギフトレベル（0〜12）",
   doneL:t=>`今日終えたデイリートレイルの課題 <span style="font-size:13px">（毎日${t}にリセット）</span>`,
   doneO:["0個","1個","2個","3個","4個（今日の分は受取済み）"],
-  passL:"わたしのシーズンパス", passB:["なし","トラベル","ワンダー"], todayPass:"今日のパス報酬（1個）はもう受け取った",
-  storyL:(i,n)=>`シーズンストーリー第${i}巻の報酬${n}個をまだ受け取っていない`,
+  passL:"わたしのシーズンパス", passB:["なし","トラベル","ワンダー"],
+  storyL:"シーズンストーリーの報酬、どこまで受け取りましたか？", story0:"まだ受け取っていない", storyO:i=>`第${i}巻まで受け取った`, storyQ:"（報酬は未確認）",
   simL:"基準日", simReset:"現在", goalL:"目標", goalB:["3人とも","1人だけ先に"],
   sample:"最初の数値は例です。ゲーム画面を見て変更してください。入力した値はこのブラウザに保存されます。",
   plansH:"プラン別の結果", legG:"おすすめ：余裕6日以上", legY:"ギリギリ：余裕0〜5日", legR:"非推奨：シーズン中に集まらない",
@@ -294,7 +295,7 @@ ja:{
   b1:"デイリートレイル：課題1つで1個、<b>1日4個</b>", b2:"シーズン郵便：<b>20個</b>（1回）",
   b3:"トラベルパス：<b>1日+1個</b>・ワンダートラベルパス：1日+1個に加えて<b>購入時に30個</b>",
   b4:(r,e)=>`毎日<b>${r}</b>にリセット、シーズン終了は<b>${e}</b>`,
-  storyHas:l=>`シーズンストーリーの報酬：${l}（巻ごとに1回、クリア後に自分で受け取り）。まだ確認できていない巻は含めていません`, ch:(i,n)=>`第${i}巻 ${n}個`,
+  storyHas:l=>`シーズンストーリー（全6巻）の報酬：${l}。まだ受け取っていない巻の報酬はシーズン中にもらえるものとして加えています。個数を確認できていない巻は含めていません`, ch:(i,n)=>`第${i}巻 ${n}個`,
   b6:"キュリオモールの箱（星の実300個）＝アーキボ15個。1日の上限なく、シーズン終了まで販売されます。<br>星の実は有料通貨なので計算には入れず、足りないときに必要な量だけ表示します。",
   b7:"レベル7〜12の必要数は公式発表ではなく、数字が一致する資料2か所（gameta・gamesdb.gg）を基準にしています",
   foot:"プチプラネット非公式ファン計算ツール · 制作",
@@ -322,8 +323,8 @@ en:{
   srvL:"Your server", srvB:["Asia","America","Europe","TW, HK, MO"], inpH:"Your status", haveL:"Snowspring Archiboo you have now", nomail:"I haven't claimed the 20 from the season mail yet", lvL:"Each Neighbor's current Keepsake level (0–12)",
   doneL:t=>`Daily Footprints tasks done today <span style="font-size:13px">(resets daily at ${t})</span>`,
   doneO:["0","1","2","3","4 (all done today)"],
-  passL:"Your season pass", passB:["None","Travel","Wonder"], todayPass:"I already claimed today's pass reward (1)",
-  storyL:(i,n)=>`I haven't claimed the ${n} from Season Story Volume ${i} yet`,
+  passL:"Your season pass", passB:["None","Travel","Wonder"],
+  storyL:"Season Story rewards claimed so far", story0:"None yet", storyO:i=>`Up to Volume ${i}`, storyQ:" (reward not confirmed)",
   simL:"Date to check", simReset:"Now", goalL:"Goal", goalB:["All 3 Neighbors","One Neighbor first"],
   sample:"The starting values are just examples. Change them to match your game. Your inputs are saved in this browser.",
   plansH:"Results by plan", legG:"Good: 6+ spare days", legY:"Tight: 0–5 spare days", legR:"Not enough: can't finish this season",
@@ -334,7 +335,7 @@ en:{
   b1:"Daily Footprints: 1 per task, <b>4 per day</b>", b2:"Season mail: <b>20</b> (once)",
   b3:"Travel Pass: <b>+1 per day</b> · Wonder Travel Pass: +1 per day plus <b>30 right after purchase</b>",
   b4:(r,e)=>`Resets daily at <b>${r}</b>. The season ends <b>${e}</b>`,
-  storyHas:l=>`Season Story rewards: ${l} (once per volume, claim it yourself after finishing). Volumes I haven't confirmed yet aren't included`, ch:(i,n)=>`Volume ${i}: ${n}`,
+  storyHas:l=>`Season Story (6 volumes) rewards: ${l}. Rewards you haven't claimed yet are counted as if you'll get them this season. Volumes I haven't confirmed aren't included`, ch:(i,n)=>`Volume ${i}: ${n}`,
   b6:"The Curio Emporium box (300 Starberries) = 15 Archiboo. No daily limit, sold until the season ends.<br>Starberries are a paid currency, so they aren't part of the calculation. We only show how many you'd need if you're short.",
   b7:"Lv. 7–12 costs aren't official. They come from two sources that list the same numbers (gameta, gamesdb.gg)",
   foot:"Unofficial Petit Planet fan calculator · Made by",
@@ -362,8 +363,8 @@ th:{
   srvL:"เซิร์ฟเวอร์ของฉัน", srvB:["เอเชีย","อเมริกา","ยุโรป","TW, HK, MO"], inpH:"สถานะของฉัน", haveL:"อาชิบูน้ำพุหิมะที่มีตอนนี้", nomail:"ยังไม่ได้รับ 20 ชิ้นจากจดหมายฤดูกาล", lvL:"เลเวลของขวัญที่ระลึกตอนนี้ของเพื่อนบ้าน 3 คน (0–12)",
   doneL:t=>`ภารกิจรอยเท้าประจำวันที่ทำแล้ววันนี้ <span style="font-size:13px">(รีเซ็ตทุกวันเวลา ${t})</span>`,
   doneO:["0","1","2","3","4 (ครบของวันนี้แล้ว)"],
-  passL:"บัตรฤดูกาลของฉัน", passB:["ไม่มี","ท่องเที่ยว","มหัศจรรย์"], todayPass:"รับรางวัลบัตรของวันนี้ (1 ชิ้น) แล้ว",
-  storyL:(i,n)=>`ยังไม่ได้รับ ${n} ชิ้นจากเรื่องราวฤดูกาลเล่มที่ ${i}`,
+  passL:"บัตรฤดูกาลของฉัน", passB:["ไม่มี","ท่องเที่ยว","มหัศจรรย์"],
+  storyL:"รับรางวัลเรื่องราวฤดูกาลถึงเล่มไหนแล้ว", story0:"ยังไม่ได้รับ", storyO:i=>`รับถึงเล่มที่ ${i} แล้ว`, storyQ:" (ยังไม่ยืนยันรางวัล)",
   simL:"วันที่ใช้คำนวณ", simReset:"ตอนนี้", goalL:"เป้าหมาย", goalB:["ครบทั้ง 3 คน","1 คนก่อน"],
   sample:"ค่าเริ่มต้นเป็นแค่ตัวอย่าง เปลี่ยนให้ตรงกับในเกมของคุณได้เลย ค่าที่ใส่จะถูกจำไว้ในเบราว์เซอร์นี้",
   plansH:"ผลลัพธ์ตามแผน", legG:"แนะนำ: เหลือเผื่อ 6 วันขึ้นไป", legY:"เฉียดฉิว: เหลือเผื่อ 0–5 วัน", legR:"ไม่พอ: เก็บไม่ทันในฤดูกาลนี้",
@@ -374,7 +375,7 @@ th:{
   b1:"รอยเท้าประจำวัน: ภารกิจละ 1 ชิ้น <b>วันละ 4 ชิ้น</b>", b2:"จดหมายฤดูกาล: <b>20 ชิ้น</b> (ครั้งเดียว)",
   b3:"บัตรฤดูกาลท่องเที่ยว: <b>วันละ +1</b> · บัตรฤดูกาลสุดมหัศจรรย์: วันละ +1 และ<b>ได้ 30 ชิ้นทันทีที่ซื้อ</b>",
   b4:(r,e)=>`รีเซ็ตทุกวันเวลา <b>${r}</b> ฤดูกาลจบ <b>${e}</b>`,
-  storyHas:l=>`รางวัลเรื่องราวฤดูกาล: ${l} (เล่มละครั้ง จบแล้วต้องกดรับเอง) เล่มที่ยังไม่ได้ยืนยันยังไม่ได้นับรวม`, ch:(i,n)=>`เล่มที่ ${i}: ${n} ชิ้น`,
+  storyHas:l=>`รางวัลเรื่องราวฤดูกาล (ทั้งหมด 6 เล่ม): ${l} เล่มที่ยังไม่ได้รับนับว่าจะได้รับภายในฤดูกาลนี้ ส่วนเล่มที่ยังไม่ยืนยันจำนวนยังไม่ได้นับรวม`, ch:(i,n)=>`เล่มที่ ${i}: ${n} ชิ้น`,
   b6:"กล่องในร้านค้าอัศจรรย์ (300 สตาร์เบอร์รี) = อาชิบู 15 ชิ้น ซื้อได้ไม่จำกัดต่อวันจนจบฤดูกาล<br>สตาร์เบอร์รีเป็นสกุลเงินแบบเติมเงิน จึงไม่ได้นับรวมในการคำนวณ จะแสดงแค่จำนวนที่ต้องใช้เมื่อขาด",
   b7:"จำนวนที่ต้องใช้ในเลเวล 7–12 ไม่ใช่ข้อมูลทางการ อ้างอิงจาก 2 แหล่งที่ตัวเลขตรงกัน (gameta, gamesdb.gg)",
   foot:"เครื่องคำนวณแฟนเมด Petit Planet (ไม่เป็นทางการ) · สร้างโดย",
@@ -435,7 +436,7 @@ function applyLang() {
       o.push(`<option value="${v}">${f.format(d)}</option>`); }
     $("sim").innerHTML = o.join(""); $("sim").value = keep; }
   $("done").innerHTML = opts(L.doneO);
-  $("storyWrap").innerHTML = STORY.map((n,i)=>`<label class="chk" style="margin-top:0"><input type="checkbox" data-s="${i}"> <span>${L.storyL(i+1,n)}</span></label>`).join("");
+  $("story").innerHTML = opts([L.story0, ...STORY.map((n,i)=>L.storyO(i+1) + (n===null ? L.storyQ : ""))]);
   $("doneL").innerHTML = L.doneL(fmtTime(RESET_AT()));
   $("b4").innerHTML = L.b4(fmtTime(RESET_AT()), fmtEnd(END));
   document.querySelectorAll("#srv button").forEach((b,i) => b.textContent = L.srvB[i]);
@@ -459,7 +460,8 @@ function plan(kind, now) {
   const futureDays = Math.max(0, Math.floor((LAST_RESET() - dayStart)/DAY));  // 내일부터 남은 초기화 횟수
   const rate = hasPass ? 5 : 4;
   let start = S.have + (S.nomail?20:0) + (kind==="wonder" && !owned ? 30 : 0) + storyLeft(); // 아직 안 받은 스토리 보상은 시즌 안에 받는다고 봄
-  const today = (4 - S.done) + (hasPass && !(owned && S.todayPass) ? 1 : 0);
+  // 패스가 있으면 접속할 때 그날 1개가 저절로 들어옴 → 이미 가진 패스는 오늘 몫이 "가진 아키보"에 있다고 봄. 지금 사는 패스만 오늘 1개를 더함
+  const today = (4 - S.done) + (hasPass && !owned ? 1 : 0);
   const total = start + today + futureDays*rate;
   const short = need - start;
   let finish = null;
@@ -475,11 +477,10 @@ function plan(kind, now) {
   return {kind, owned, cap, need, total, slack, finish, cls, reach, have:start, rate};
 }
 
-/* 시즌 스토리 보상 아키보 개수, 확인된 장만 1장부터 차례로 (1장 10개: 2026-12-16 게임 화면 확인).
-   2장이 확인되면 [10, 개수]처럼 뒤에 붙이면 체크 칸·설명이 저절로 늘어남.
-   이미 받은 건 "가진 아키보"에 들어 있으므로, "아직 안 받았어요"를 체크한 장만 더함 (두 번 세지 않게) */
-const STORY = [10];
-const storyLeft = () => STORY.reduce((a,n,i)=>a + (S.storyTodo.includes(i) ? n : 0), 0);
+/* 시즌 스토리 1~6장 보상 아키보 개수. null = 아직 확인 전이라 안 더함 (1장 10개: 2026-12-16 게임 화면 확인).
+   확인되면 그 자리 null만 개수로 바꾸면 됨. 장은 차례로만 열리므로 "몇 장까지 받았는지"만 고르고, 그 뒤 장의 보상을 더함 */
+const STORY = [10, null, null, null, null, null];
+const storyLeft = () => STORY.slice(S.story).reduce((a,n)=>a + (n||0), 0);
 const CHANNEL = "https://www.youtube.com/@ppeubung"; // 쁘붕이 채널
 const VIDEO = "https://youtu.be/rfn5qfJkXA8"; // 아키보 계산 영상 (2026-12-14 공개)
 [["madeBy",CHANNEL],["ytLink",VIDEO],["footLink",CHANNEL]].forEach(([id,u])=>{ const a=$(id); a.href=u; a.target="_blank"; a.rel="noopener"; });
@@ -527,21 +528,19 @@ function render() {
 }
 
 function sync() {
-  $("have").value = S.have; $("nomail").checked = S.nomail; $("done").value = S.done; $("todayPass").checked = S.todayPass;
+  $("have").value = S.have; $("nomail").checked = S.nomail; $("done").value = S.done;
   S.lv.forEach((l,i)=>$("lv"+i).value = l);
   document.querySelectorAll("#pass button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.pass));
   document.querySelectorAll("#goal button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.goal));
   document.querySelectorAll("#srv button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.server));
-  $("todayPassWrap").hidden = S.pass==="none";
-  document.querySelectorAll("#storyWrap input").forEach(c=>c.checked = S.storyTodo.includes(+c.dataset.s));
-  $("storyNote").textContent = L.storyHas(STORY.map((n,i)=>L.ch(i+1,n)).join(", "));
+  $("story").value = S.story;
+  $("storyNote").textContent = L.storyHas(STORY.map((n,i)=>n===null ? "" : L.ch(i+1,n)).filter(Boolean).join(", "));
 }
 const upd = () => { save(); sync(); render(); };
 $("have").addEventListener("input", e=>{ S.have = Math.max(0, parseInt(e.target.value)||0); save(); render(); });
 $("nomail").addEventListener("change", e=>{ S.nomail = e.target.checked; upd(); });
 $("done").addEventListener("change", e=>{ S.done = +e.target.value; upd(); });
-$("todayPass").addEventListener("change", e=>{ S.todayPass = e.target.checked; upd(); });
-$("storyWrap").addEventListener("change", e=>{ const i = +e.target.dataset.s; S.storyTodo = S.storyTodo.filter(x=>x!==i); if (e.target.checked) S.storyTodo.push(i); upd(); });
+$("story").addEventListener("change", e=>{ S.story = +e.target.value; upd(); });
 for (let i=0;i<3;i++) $("lv"+i).addEventListener("change", e=>{ S.lv[i] = +e.target.value; upd(); });
 document.querySelectorAll("#pass button").forEach(b=>b.addEventListener("click", ()=>{ S.pass=b.dataset.v; upd(); }));
 document.querySelectorAll("#goal button").forEach(b=>b.addEventListener("click", ()=>{ S.goal=b.dataset.v; upd(); }));
