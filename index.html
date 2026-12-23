@@ -479,7 +479,7 @@ function plan(kind, now) {
 
 /* 시즌 스토리 1~6장 보상 아키보 개수. null = 아직 확인 전이라 안 더함 (1장 10개: 2026-12-16 게임 화면 확인).
    확인되면 그 자리 null만 개수로 바꾸면 됨. 장은 차례로만 열리므로 "몇 장까지 받았는지"만 고르고, 그 뒤 장의 보상을 더함 */
-const STORY = [10, null, null, null, null, null];
+const STORY = [10, 10, null, null, null, null];
 const storyLeft = () => STORY.slice(S.story).reduce((a,n)=>a + (n||0), 0);
 const CHANNEL = "https://www.youtube.com/@ppeubung"; // 쁘붕이 채널
 const VIDEO = "https://youtu.be/rfn5qfJkXA8"; // 아키보 계산 영상 (2026-12-14 공개)
